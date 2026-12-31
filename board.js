@@ -29,7 +29,7 @@ function speechText(m){
 function announce(){
   if(!last?.before)return
   const message=speechText(last)
-  const fail=()=>{$('voiceNote').textContent='Speech unavailable. Say this to Grok instead. '+message}
+  const fail=()=>{$('voiceNote').textContent='Speech unavailable. Tell your agent the move. '+message}
   try{
     const speech=new SpeechSynthesisUtterance(message)
     speech.lang='en-US'
@@ -78,14 +78,14 @@ function init() {
   const white = chess.turn()==='w'
   ended = chess.isGameOver()
   const human=params.get('human')
-  $('roles').textContent=human==='white'?'You · White   /   Grok · Black':human==='black'?'You · Black   /   Grok · White':''
+  $('roles').textContent=human==='white'?'You · White   /   AI · Black':human==='black'?'You · Black   /   AI · White':''
   $('legal').textContent=ended?'Game over':chess.moves({verbose:true}).map(m=>m.lan).join(' ')
   showVoice()
   $('number').textContent = active ? 'Move '+chess.moveNumber() : 'Guide'
   $('status').textContent = chess.isCheckmate() ? (white?'Black':'White')+' wins · checkmate' :
     chess.isStalemate() ? 'Stalemate' : chess.isDraw() ? 'Draw' :
     (white?'White':'Black')+' to move'+(chess.inCheck()?' · Check':'')
-  $('last').textContent = last ? 'Last move   '+last.from+' → '+last.to+(last.promotion?' = '+names[last.promotion]:'') : 'Tell Grok your move or tap two squares.'
+  $('last').textContent = last ? 'Last move   '+last.from+' → '+last.to+(last.promotion?' = '+names[last.promotion]:'') : 'Tell your AI agent your move or tap two squares.'
   $('position').textContent = chess.fen()
   $('log').textContent = chess.history({verbose:true}).slice(-12).map(m=>
     (m.color==='w'?m.before.split(' ')[5]+'. ':'')+m.san).join(' ')
