@@ -7,7 +7,7 @@ self.addEventListener('fetch', e => {
       req.url !== new URL('position', root).href) return
   e.respondWith((async () => {
     const data = await req.formData()
-    for (const key of ['fen','moves','last','view']) {
+    for (const key of ['fen','moves','last','view','human']) {
       if (data.has(key)) root.searchParams.set(key, data.get(key))
     }
     if (!root.searchParams.has('fen') && !root.searchParams.has('moves'))
