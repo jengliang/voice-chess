@@ -4,7 +4,9 @@
 
 While parked, try saying
 
-> Grok, play chess with me. I’m White. Open https://jengliang.github.io/grok-chess/?moves= in the browser. Keep the full list of moves in lowercase UCI, separated by commas. After each move, including mine, reopen that URL with the entire list after the equals sign. Announce your move and wait for me.
+> Grok, open https://jengliang.github.io/grok-chess/ and follow the instructions for Grok. I’m White and you’re Black for the entire game. Wait for my moves. Treat “Board update” as a move already played. Check legality, play one move for Black, then wait.
+
+Use Play White or Play Black to keep roles visible. Preserve `human=white` or `human=black` in every link. Board orientation is independent of color. The Legal moves section lists valid UCI moves for the current side. When a player taps a legal move, the browser reads it aloud if speech synthesis is available. Repeat replays the latest move, even with automatic voice off. Loading links, flipping and undoing do not trigger announcements. Grok may miss audio or lack access to the current page. Confirm the move verbally if needed.
 
 Grok must be able to navigate to arbitrary URLs with query strings. If it can't, tap each side's moves on the board. The site doesn't connect to Grok, listen to audio or push updates to another tab.
 
