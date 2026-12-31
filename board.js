@@ -12,11 +12,53 @@ function piece(p) {
   return '<svg aria-hidden="true" viewBox="0 0 50 50" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4" stroke="#131c20" fill="'+(white?'#fffdf5':'#172229')+'"><path d="'+shapes[p.type]+'"/><path d="M10 38 H40 L43 44 H7 Z"/>'+
     (white?'':'<path fill="none" stroke="#dae1db" stroke-width="1.5" d="M13 39 H37 '+({r:'M17 19 H33',n:'M20 14 h1 M30 15 Q35 24 32 31',b:'M30 12 L24 21',q:'M16 32 H34',k:'M14 30 Q25 26 36 30',p:'M21 24 H29'})[p.type]+'"/>')+'</svg>'
 }
-const params = new URLSearchParams(location.search)
-const active = params.has('moves') || params.has('fen')
+let params, active
+const names={p:'pawn',q:'queen',r:'rook',n:'knight',k:'king',b:'bishop'}
+const color=c=>c==='w'?'White':'Black'
+let voice=true
+try{voice=localStorage.getItem('grok-chess-voice')!=='off'}catch{}
+function speechText(m){
+  const square=s=>s[0].toUpperCase()+' '+s[1]
+  return 'Board update. Move '+m.before.split(' ')[5]+'. '+color(m.color)+' '+names[m.piece]+
+    ' from '+square(m.from)+(m.captured?' captures on ':' to ')+square(m.to)+
+    (m.promotion?', promoting to '+names[m.promotion]:'')+
+    (m.flags.includes('e')?', en passant':'')+
+    (m.flags.includes('k')?', castles kingside':m.flags.includes('q')?', castles queenside':'')+
+    '. '+$('status').textContent+'.'
+}
+function announce(){
+  if(!last?.before)return
+  const message=speechText(last)
+  const fail=()=>{$('voiceNote').textContent='Speech unavailable. Say this to Grok instead. '+message}
+  try{
+    const speech=new SpeechSynthesisUtterance(message)
+    speech.lang='en-US'
+    speech.rate=0.94
+    speech.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))fail()}
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(speech)
+    $('voiceNote').textContent=''
+  }catch{fail()}
+}
+$('sound').onclick=()=>{
+  voice=!voice
+  if(!voice)window.speechSynthesis?.cancel()
+  try{localStorage.setItem('grok-chess-voice',voice?'on':'off')}catch{}
+  showVoice()
+}
+function showVoice(){
+  $('sound').textContent=voice?'Voice on':'Voice off'
+  $('sound').setAttribute('aria-pressed',String(voice))
+  $('repeat').hidden=!last?.before
+}
+$('repeat').onclick=announce
 let chess, last, selected, ended
 const uci = /^[a-h][1-8][a-h][1-8][qrbn]?$/
 function init() {
+  params=new URLSearchParams(location.search)
+  active=params.has('moves') || params.has('fen')
+  last=selected=null
+  $('voiceNote').textContent=''
   const fen = params.get('fen')?.replaceAll('_',' ')
   if (fen !== undefined && fen.split(' ').length !== 6) throw Error('Use all six FEN fields.')
   chess = new exports.Chess(fen)
@@ -35,11 +77,15 @@ function init() {
   $('guide').open = !active
   const white = chess.turn()==='w'
   ended = chess.isGameOver()
+  const human=params.get('human')
+  $('roles').textContent=human==='white'?'You · White   /   Grok · Black':human==='black'?'You · Black   /   Grok · White':''
+  $('legal').textContent=ended?'Game over':chess.moves({verbose:true}).map(m=>m.lan).join(' ')
+  showVoice()
   $('number').textContent = active ? 'Move '+chess.moveNumber() : 'Guide'
   $('status').textContent = chess.isCheckmate() ? (white?'Black':'White')+' wins · checkmate' :
     chess.isStalemate() ? 'Stalemate' : chess.isDraw() ? 'Draw' :
     (white?'White':'Black')+' to move'+(chess.inCheck()?' · Check':'')
-  $('last').textContent = last ? 'Last move   '+last.from+' → '+last.to : 'Tell Grok your move or tap two squares.'
+  $('last').textContent = last ? 'Last move   '+last.from+' → '+last.to+(last.promotion?' = '+names[last.promotion]:'') : 'Tell Grok your move or tap two squares.'
   $('position').textContent = chess.fen()
   $('log').textContent = chess.history({verbose:true}).slice(-12).map(m=>
     (m.color==='w'?m.before.split(' ')[5]+'. ':'')+m.san).join(' ')
@@ -72,6 +118,7 @@ function draw(){
         }
         params.set('moves',[params.get('moves'),selected+square+suffix].filter(Boolean).join(','))
         go()
+        if(voice)announce()
       } else {
         selected=selected!==square && p?.color===chess.turn()?square:null
         draw()
@@ -80,7 +127,12 @@ function draw(){
     $('board').append(cell)
   }
 }
-function go(){location.search='?'+params.toString().replaceAll('%2C',',')}
+function go(){
+  // Keep the speaking page alive and preserve browser back/forward history.
+  history.pushState(null,'','?'+params.toString().replaceAll('%2C',','))
+  init()
+}
+window.addEventListener('popstate',init)
 $('flip').onclick=()=>{params.set('view',params.get('view')==='black'?'white':'black');go()}
 $('undo').onclick=()=>{params.set('moves',params.get('moves').split(',').slice(0,-1).join(','));go()}
 $('copy').onclick=async()=>{
