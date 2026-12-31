@@ -1,10 +1,10 @@
 # Voice Chess
 
-[Open the board](https://jengliang.github.io/grok-chess/) · [Example game](https://jengliang.github.io/grok-chess/?moves=e2e4,e7e5,g1f3)
+[Open the board](https://jengliang.github.io/voice-chess/) · [Example game](https://jengliang.github.io/voice-chess/?moves=e2e4,e7e5,g1f3)
 
 Play with an AI agent that can open URLs and hear spoken moves through a microphone. Try saying
 
-> Open https://jengliang.github.io/grok-chess/ and follow the instructions for AI agents. I’m White and you’re Black for the entire game. Wait for my moves. Treat “Board update” as a move already played. Check legality, play one move for Black, then wait.
+> Open https://jengliang.github.io/voice-chess/ and follow the instructions for AI agents. I’m White and you’re Black for the entire game. Wait for my moves. Treat “Board update” as a move already played. Check legality, play one move for Black, then wait.
 
 Use Play White or Play Black to keep roles visible. Preserve `human=white` or `human=black` in every link. Board orientation is independent of color. The Legal moves section lists valid UCI moves for the current side. When a player taps a legal move, the browser reads it aloud if speech synthesis is available. Repeat replays the latest move, even with automatic voice off. Loading links, flipping and undoing do not trigger announcements. Your agent may miss audio or lack access to the current page. Confirm the move verbally if needed.
 
