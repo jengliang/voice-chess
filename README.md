@@ -10,7 +10,7 @@ Use Play White or Play Black to keep roles visible. Preserve `human=white` or `h
 
 The agent needs to open URLs with query strings in your browser. If it can’t, you can tap both sides’ moves. The board uses browser speech synthesis. It never requests microphone access or connects directly to an AI provider. In a vehicle, play only while parked.
 
-[AI agent instructions](https://jengliang.github.io/llms.txt) are also included in the metadata on the project homepage and the chess page. Agents that only read visible text can open the plain-text link directly.
+[Instructions for AI agents](https://jengliang.github.io/voice-chess/#agent-instructions) are embedded in the board HTML. The guide opens on the color selection screen and folds away during play.
 
 ## Protocol
 
