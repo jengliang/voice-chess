@@ -52,7 +52,7 @@ function showVoice(){
   $('repeat').hidden=!last?.before
 }
 $('repeat').onclick=announce
-let chess, last, selected, ended
+let chess, last, selected, ended, human
 const uci = /^[a-h][1-8][a-h][1-8][qrbn]?$/
 function init() {
   params=new URLSearchParams(location.search)
@@ -74,10 +74,12 @@ function init() {
   if (!last && uci.test(recent)) last={from:recent.slice(0,2),to:recent.slice(2,4)}
   const white = chess.turn()==='w'
   ended = chess.isGameOver()
-  const human=params.get('human')
-  const assigned=human==='white' || human==='black'
+  const choices=params.getAll('human')
+  human=choices.length===1 && ['white','black'].includes(choices[0]) ? choices[0] : null
+  const assigned=!!human
   $('intro').hidden = assigned
-  $('game').hidden = !active && !assigned
+  $('game').hidden = !assigned
+  $('board').setAttribute('aria-label',assigned ? 'Chessboard' : 'Chessboard preview. Choose your color to play.')
   $('roles').hidden = !assigned
   $('roles').replaceChildren()
   if(assigned){
@@ -89,7 +91,7 @@ function init() {
     }
   }
   if($('choices')){
-    $('turn').textContent=assigned && !ended ? (human[0]===chess.turn()?'Your turn':'AI’s turn') : ''
+    $('turn').textContent=''
     if(!assigned){
       $('choiceHint').textContent=active
         ? 'Colors not set. Choose your side to keep this position and move history.'
@@ -106,9 +108,11 @@ function init() {
   $('legal').textContent=ended?'Game over':chess.moves({verbose:true}).map(m=>m.lan).join(' ')
   showVoice()
   $('number').textContent = active || assigned ? 'Move '+chess.moveNumber() : 'New game'
-  $('status').textContent = chess.isCheckmate() ? (white?'Black':'White')+' wins · checkmate' :
+  const owner=assigned && human[0]===chess.turn()?'Your turn':'AI’s turn'
+  $('status').textContent = !assigned ? 'Choose your color' : chess.isCheckmate() ? (white?'Black':'White')+' wins · checkmate' :
     chess.isStalemate() ? 'Stalemate' : chess.isDraw() ? 'Draw' :
-    (white?'White':'Black')+' to move'+(chess.inCheck()?' · Check':'')
+    (white?'White':'Black')+' to move · '+owner+(chess.inCheck()?' · Check':'')
+  document.title=assigned ? 'Voice Chess · You play '+color(human[0])+' · AI plays '+(human==='white'?'Black':'White')+' · '+$('status').textContent : 'Voice Chess · Choose your color'
   $('last').textContent = last ? 'Last move   '+last.from+' → '+last.to+(last.promotion?' = '+names[last.promotion]:'') : assigned && human[0]===chess.turn() ? 'Tell your AI agent your move or tap two squares.' : ''
   $('position').textContent = chess.fen()
   $('log').textContent = chess.history({verbose:true}).slice(-12).map(m=>
@@ -125,6 +129,7 @@ function draw(){
     const square='abcdefgh'[j%8]+(8-Math.floor(j/8))
     const p=chess.get(square)
     const cell=document.createElement('button')
+    cell.disabled=!human || ended
     cell.classList.toggle('dark',!!((i%8+Math.floor(i/8))%2))
     cell.classList.toggle('recent',square===last?.from || square===last?.to)
     cell.classList.toggle('chosen',selected===square)
@@ -132,12 +137,7 @@ function draw(){
     cell.setAttribute('aria-label',square+(p?' '+(p.color==='w'?'white ':'black ')+({p:'pawn',q:'queen',r:'rook',n:'knight',k:'king',b:'bishop'})[p.type]:''))
     cell.innerHTML=(p?piece(p):'')+(i%8?'':'<i>'+square[1]+'</i>')+(i<56?'':'<b>'+square[0]+'</b>')
     cell.onclick=()=>{
-      if(ended)return
-      if(!$('intro').hidden){
-        $('intro').scrollIntoView({block:'nearest'})
-        if($('choiceHint'))$('choiceHint').textContent='Select Play White or Play Black first. Your position will stay the same.'
-        return
-      }
+      if(!human || ended)return
       const move=legal.find(m=>m.to===square)
       if(move){
         let suffix=''
@@ -162,6 +162,20 @@ function go(){
   init()
 }
 window.addEventListener('popstate',init)
+// Use the current page for selection so an older cached game page cannot replace it.
+if($('choices')){
+  for(const id of ['playWhite','playBlack']){
+    $(id).onclick=event=>{
+      if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return
+      event.preventDefault()
+      params=new URLSearchParams($(id).search)
+      go()
+      $('agent-instructions').open=false
+      document.querySelector('aside').scrollTop=0
+      window.scrollTo(0,0)
+    }
+  }
+}
 $('flip').onclick=()=>{params.set('view',params.get('view')==='black'?'white':'black');go()}
 $('undo').onclick=()=>{params.set('moves',params.get('moves').split(',').slice(0,-1).join(','));go()}
 $('copy').onclick=async()=>{
