@@ -44,7 +44,6 @@ $('sound').onclick=()=>{
   voice=!voice
   if(!voice){
     window.speechSynthesis?.cancel()
-    stopEffect()
   }
   try{localStorage.setItem('grok-chess-voice',voice?'on':'off')}catch{}
   showVoice()
@@ -55,52 +54,93 @@ function showVoice(){
   $('repeat').hidden=!last?.before
 }
 $('repeat').onclick=announce
-// A wooden impact followed by progressively quieter rattles.
-let effects, previousMate
+// Keep the animation independent of speech synthesis and autoplay permissions.
+let previousMate, frame, effects, waiting
+function effectNote(text){
+  if($('effectNote'))$('effectNote').textContent=text
+}
 function stopEffect(){
+  cancelAnimationFrame(frame)
+  if(waiting)document.removeEventListener('visibilitychange',waiting)
+  waiting=null
   if(effects)effects.close().catch(()=>{})
   effects=null
 }
-function kingSound(){
-  stopEffect()
+function kingSound(manual){
   const Audio=window.AudioContext || window.webkitAudioContext
-  if(!Audio)return
+  if(!Audio){effectNote('Sound effects are unavailable in this browser.');return}
   const ctx=effects=new Audio()
-  // A position opened by URL may require a tap before audio is allowed.
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
-  const buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+  const blocked=()=>{
+    if(effects!==ctx)return
+    effectNote(manual?'Audio blocked. Allow sound for this site and tap Replay.':'Tap Replay checkmate with sound to hear the effect.')
+    ctx.close().catch(()=>{})
+    effects=null
+  }
+  // Request playback inside the click handler, before the first animation frame.
+  ctx.resume().catch(blocked)
+  setTimeout(()=>{if(ctx.state!=='running')blocked()},850)
+  const rate=ctx.sampleRate
+  const buffer=ctx.createBuffer(1,Math.ceil(rate*2.3),rate)
   const samples=buffer.getChannelData(0)
-  for(const [delay,volume] of [[.40,1],[.52,.58],[.63,.4],[.73,.27],[.82,.15]]){
-    for(let i=0;i<ctx.sampleRate*.16;i++){
-      const t=i/ctx.sampleRate
-      const knock=.36*Math.sin(1470*t)+.2*Math.sin(2680*t)+.11*Math.sin(4950*t)
-      const click=.27*(2*Math.random()-1)*Math.exp(-260*t)
-      samples[Math.floor(delay*ctx.sampleRate)+i]+=volume*(knock*Math.exp(-36*t)+click)
+  // Falling whistle, followed by a wooden thump and uneven diminishing knocks.
+  for(let i=0;i<rate*.62;i++){
+    const t=i/rate
+    samples[Math.floor(.5*rate)+i]=.18*Math.sin(Math.PI*t/.62)*Math.sin(2*Math.PI*(890*t-510*t*t))
+  }
+  for(const [delay,level] of [[1.12,1],[1.30,.76],[1.48,.59],[1.65,.46],[1.80,.32],[1.94,.22]]){
+    for(let i=0;i<rate*.24;i++){
+      const t=i/rate
+      const wood=.45*Math.sin(1560*t)+.25*Math.sin(3370*t)+.14*Math.sin(5940*t)
+      samples[Math.floor(delay*rate)+i]+=level*(wood*Math.exp(-22*t)+.15*(2*Math.random()-1)*Math.exp(-180*t))
     }
   }
   const source=ctx.createBufferSource()
   source.buffer=buffer
   source.connect(ctx.destination)
-  source.onended=()=>{if(effects===ctx)stopEffect()}
+  source.onended=()=>{if(effects===ctx){effects=null;ctx.close().catch(()=>{})}}
   source.start()
-  setTimeout(()=>{if(effects===ctx)stopEffect()},1800)
 }
-function playMate(){
+function playMate(manual=false){
   const king=$('board').querySelector('.mated svg')
   if(!king)return
-  if(king.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    king.getAnimations().forEach(a=>a.cancel())
-    king.animate([
-      [0,0,0,0],[.10,0,0,-12],[.26,0,-9,86],[.40,0,0,192],
-      [.46,-8,0,167],[.52,8,0,191],[.575,-6,0,171],[.63,6,0,187],
-      [.68,-4,0,174],[.73,4,0,185],[.78,-2,0,177],[.82,2,0,182],[1,0,0,180]
-    ].map(([offset,x,y,angle])=>({offset,transform:'translate('+x+'%,'+y+'%) rotate('+angle+'deg)'})),1000)
+  stopEffect()
+  effectNote('')
+  if(document.hidden && !manual){
+    waiting=()=>{if(!document.hidden)playMate()}
+    document.addEventListener('visibilitychange',waiting)
+    return
   }
-  if(voice){
-    try{kingSound()}catch{stopEffect()}
+  const reduced=!manual && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if(!reduced){
+    king.style.transform='rotate(0deg)'
+    const frames=[
+      [0,0,0,0,1],[330,0,0,0,1],[510,0,2,-18,1.07],
+      [820,0,-10,70,1.25],[1120,0,0,198,1],[1210,-12,0,154,1],
+      [1300,12,0,203,1],[1390,-10,0,159,1],[1480,10,0,198,1],
+      [1560,-8,0,165,1],[1650,7,0,193,1],[1730,-6,0,170,1],
+      [1800,5,0,188,1],[1870,-4,0,174,1],[1940,3,0,184,1],[2100,0,0,180,1]
+    ]
+    let start, index=1
+    function tick(now){
+      if(!king.isConnected)return
+      if(start===undefined)start=now
+      const elapsed=now-start
+      while(index<frames.length && elapsed>=frames[index][0])index++
+      if(index===frames.length){king.style.transform='rotate(180deg)';return}
+      const a=frames[index-1],b=frames[index]
+      const fraction=(elapsed-a[0])/(b[0]-a[0])
+      const value=k=>a[k]+(b[k]-a[k])*fraction
+      king.style.transform='translate('+value(1)+'%,'+value(2)+'%) rotate('+value(3)+'deg) scale('+value(4)+')'
+      frame=requestAnimationFrame(tick)
+    }
+    frame=requestAnimationFrame(tick)
   }
+  if(manual || voice){
+    try{kingSound(manual)}catch{effectNote('Sound unavailable. Try Replay checkmate with sound.')}
+  }else effectNote('Automatic sound is off. Tap Replay to hear the effect.')
+  if(reduced && voice)effectNote('Reduced motion is on. Tap Replay to see the flip and shake.')
 }
-if($('replayMate'))$('replayMate').onclick=playMate
+if($('replayMate'))$('replayMate').onclick=()=>playMate(true)
 let chess, last, selected, ended, human
 const uci = /^[a-h][1-8][a-h][1-8][qrbn]?$/
 function init() {
@@ -171,7 +211,7 @@ function init() {
   const mate=chess.isCheckmate()?chess.fen():null
   if($('replayMate'))$('replayMate').hidden=!mate
   if(mate && mate!==previousMate)playMate()
-  if(!mate)stopEffect()
+  if(!mate){stopEffect();effectNote('')}
   previousMate=mate
 }
 function draw(){
