@@ -72,19 +72,44 @@ function init() {
   }
   const recent = params.get('last')
   if (!last && uci.test(recent)) last={from:recent.slice(0,2),to:recent.slice(2,4)}
-  $('intro').hidden = active
-  $('game').hidden = !active
   const white = chess.turn()==='w'
   ended = chess.isGameOver()
   const human=params.get('human')
-  $('roles').textContent=human==='white'?'You · White   /   AI · Black':human==='black'?'You · Black   /   AI · White':''
+  const assigned=human==='white' || human==='black'
+  $('intro').hidden = assigned
+  $('game').hidden = !active && !assigned
+  $('roles').hidden = !assigned
+  $('roles').replaceChildren()
+  if(assigned){
+    for(const side of [human,human==='white'?'black':'white']){
+      const label=document.createElement('span')
+      label.className=side
+      label.textContent=(side===human?'You play ':'AI plays ')+color(side[0])
+      $('roles').append(label)
+    }
+  }
+  if($('choices')){
+    $('turn').textContent=assigned && !ended ? (human[0]===chess.turn()?'Your turn':'AI’s turn') : ''
+    if(!assigned){
+      $('choiceHint').textContent=active
+        ? 'Colors not set. Choose your side to keep this position and move history.'
+        : 'White moves first. Choose your side before moving a piece.'
+      for(const side of ['white','black']){
+        const next=new URLSearchParams(params)
+        next.set('human',side)
+        if(!active)next.set('moves','')
+        if(!next.has('view') && side==='black')next.set('view','black')
+        $(side==='white'?'playWhite':'playBlack').href='?'+next.toString().replaceAll('%2C',',')
+      }
+    }
+  }
   $('legal').textContent=ended?'Game over':chess.moves({verbose:true}).map(m=>m.lan).join(' ')
   showVoice()
-  $('number').textContent = active ? 'Move '+chess.moveNumber() : 'New game'
+  $('number').textContent = active || assigned ? 'Move '+chess.moveNumber() : 'New game'
   $('status').textContent = chess.isCheckmate() ? (white?'Black':'White')+' wins · checkmate' :
     chess.isStalemate() ? 'Stalemate' : chess.isDraw() ? 'Draw' :
     (white?'White':'Black')+' to move'+(chess.inCheck()?' · Check':'')
-  $('last').textContent = last ? 'Last move   '+last.from+' → '+last.to+(last.promotion?' = '+names[last.promotion]:'') : 'Tell your AI agent your move or tap two squares.'
+  $('last').textContent = last ? 'Last move   '+last.from+' → '+last.to+(last.promotion?' = '+names[last.promotion]:'') : assigned && human[0]===chess.turn() ? 'Tell your AI agent your move or tap two squares.' : ''
   $('position').textContent = chess.fen()
   $('log').textContent = chess.history({verbose:true}).slice(-12).map(m=>
     (m.color==='w'?m.before.split(' ')[5]+'. ':'')+m.san).join(' ')
@@ -108,6 +133,11 @@ function draw(){
     cell.innerHTML=(p?piece(p):'')+(i%8?'':'<i>'+square[1]+'</i>')+(i<56?'':'<b>'+square[0]+'</b>')
     cell.onclick=()=>{
       if(ended)return
+      if(!$('intro').hidden){
+        $('intro').scrollIntoView({block:'nearest'})
+        if($('choiceHint'))$('choiceHint').textContent='Select Play White or Play Black first. Your position will stay the same.'
+        return
+      }
       const move=legal.find(m=>m.to===square)
       if(move){
         let suffix=''
