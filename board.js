@@ -74,14 +74,13 @@ function init() {
   if (!last && uci.test(recent)) last={from:recent.slice(0,2),to:recent.slice(2,4)}
   $('intro').hidden = active
   $('game').hidden = !active
-  $('guide').open = !active
   const white = chess.turn()==='w'
   ended = chess.isGameOver()
   const human=params.get('human')
   $('roles').textContent=human==='white'?'You · White   /   AI · Black':human==='black'?'You · Black   /   AI · White':''
   $('legal').textContent=ended?'Game over':chess.moves({verbose:true}).map(m=>m.lan).join(' ')
   showVoice()
-  $('number').textContent = active ? 'Move '+chess.moveNumber() : 'Guide'
+  $('number').textContent = active ? 'Move '+chess.moveNumber() : 'New game'
   $('status').textContent = chess.isCheckmate() ? (white?'Black':'White')+' wins · checkmate' :
     chess.isStalemate() ? 'Stalemate' : chess.isDraw() ? 'Draw' :
     (white?'White':'Black')+' to move'+(chess.inCheck()?' · Check':'')
