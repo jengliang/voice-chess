@@ -43,6 +43,8 @@ details{border-top:1px solid #374641;padding-top:14px;font-size:16px}
 #board .dark{background:#689187;color:white}
 #board .recent{background:#e9d680;color:#483d1d}
 #board .dark.recent{background:#c9af56}
+#effectNote:not(:empty){margin-top:10px;color:#ffdc94}
+#board .mated svg{transform-origin:50% 50%}
 #board .mated{background:#e99a7e;box-shadow:inset 0 0 0 4px #ba543e;color:#572016}
 #board .chosen,#board button:focus-visible{box-shadow:inset 0 0 0 5px #ff922f}
 #board .hint:after{content:'';position:absolute;inset:37%;background:#16332680;border-radius:100%}
@@ -83,9 +85,11 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <div id="roles" aria-live="polite"></div>
 <h1 id="status" aria-live="polite"></h1>
 <div id="turn" hidden></div>
+<button id="replayMate" class="primary" hidden>Replay checkmate with sound</button>
+<div id="effectNote" role="status"></div>
 <p id="last"></p>
 <div id="log"></div>
-<nav><button id="sound">Voice on</button><button id="repeat" hidden>Repeat</button><button id="replayMate" hidden>Replay checkmate</button></nav>
+<nav><button id="sound">Voice on</button><button id="repeat" hidden>Repeat</button></nav>
 <p id="voiceNote" role="status"></p>
 <nav><button id="flip">Flip board</button><button id="copy">Copy link</button><button id="undo">Undo</button></nav>
 <details><summary>Position (FEN)</summary><code id="position"></code></details>
@@ -134,5 +138,5 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <p><a href="?">New game</a> · <a href="/">Projects</a> · In a vehicle, play only while parked</p>
 </aside></main>
 <script src="chess.js"></script>
-<script src="board.js?v=7"></script>
+<script src="board.js?v=8"></script>
 </html>
