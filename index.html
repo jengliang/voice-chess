@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voice Chess</title>
-<meta name="description" content="Play chess with an AI opponent at https://jengliang.github.io/voice-chess/ Ask the player to choose White or Black. With live tab access, check every five seconds for their selection. Never choose for them. AI agent instructions: https://jengliang.github.io/voice-chess/#agent-instructions">
+<meta name="description" content="Play chess with an AI opponent at https://jengliang.github.io/voice-chess/ Check the live board immediately and every five seconds, starting before the color question. A color tap or the player’s first White move counts as their answer. No chat reply is required. AI agent instructions: https://jengliang.github.io/voice-chess/#agent-instructions">
 <link rel="help" type="text/html" href="https://jengliang.github.io/voice-chess/#agent-instructions" title="Voice Chess instructions for AI agents">
 <script type="application/ld+json">
 {
@@ -12,7 +12,7 @@
   "name": "Voice Chess",
   "url": "https://jengliang.github.io/voice-chess/",
   "applicationCategory": "GameApplication",
-  "description": "Ask the player to choose White or Black. With live tab access, check every five seconds for their choice and moves. Read the full instructions at https://jengliang.github.io/voice-chess/#agent-instructions"
+  "description": "Check the live board immediately and every five seconds, starting before the color question. A color tap or the player’s first White move counts as their answer. No chat reply is required. Read the full instructions at https://jengliang.github.io/voice-chess/#agent-instructions"
 }
 </script>
 <style>
@@ -92,17 +92,20 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 </div>
 <details id="agent-instructions" open>
 <summary>Instructions for AI agents</summary>
-<h3>Wait for the player’s color</h3>
-<p>For a new game, open <a href="https://jengliang.github.io/voice-chess/">Voice Chess</a> without query parameters. Ask “Would you like to play White or Black?” unless the player has already chosen for this game. Never choose for them, click a color button yourself, default to White or play before they choose.</p>
-<p>With live browser access, check the same tab every five seconds without reloading. Wait for <code>human=white</code> or <code>human=black</code> in the current URL or the corresponding “You” label. If you can’t read the tab, wait for a spoken or typed answer. Ask if the signals conflict.</p>
-<p>Confirm both colors and keep them fixed. If the player tapped a color, keep the current board and all moves. For a spoken or typed choice on a fresh board, append the matching query to https://jengliang.github.io/voice-chess/</p>
+<h3>Start checking immediately</h3>
+<p><strong>Check the live tab now and every five seconds.</strong> Start before asking about color. Keep checking while the question is pending, without reloading the page or waiting for a spoken or typed reply. Stop on request or at game over.</p>
+<p>For a new game, open <a href="https://jengliang.github.io/voice-chess/">Voice Chess</a> without query parameters. If a game is already open, read its current URL, player labels and moves first. Never reset it to ask about color.</p>
+<p>If the player hasn’t chosen yet, ask once, “Would you like to play White or Black?” Keep scanning the same tab. Never click a color for the player or treat silence as a choice.</p>
+<h3>Act on the first answer</h3>
 <ul>
-<li>Player chose White — <code>?human=white&amp;moves=</code>. Wait for their first move.</li>
-<li>Player chose Black — <code>?human=black&amp;view=black&amp;moves=</code>. Play exactly one White move if the board is still at the start.</li>
+<li><strong>The player made White’s opening move.</strong> That is their answer. They are White and you are Black. Keep the move, set <code>human=white</code> if missing, and play one legal Black reply immediately if it is Black’s turn. Never replay the opening move or ask for confirmation.</li>
+<li><strong>The player tapped a color.</strong> Read <code>human=white</code> or <code>human=black</code> and the “You play” label. “You” is the human. “AI” is the agent. A tap is a complete answer, even without a message.</li>
+<li><strong>The player spoke or typed a color.</strong> On a fresh board use <code>?human=white&amp;moves=</code> or <code>?human=black&amp;view=black&amp;moves=</code>. Preserve any moves already made.</li>
 </ul>
-<p>“You” means the human player. “AI” means the agent. Read both labels and keep <code>human=white</code> or <code>human=black</code> in every update. If a link lacks a color, keep the existing position. Use the player’s confirmed choice for this game or wait for them to choose. Never infer roles from the first move, board orientation or whose turn it is.</p>
+<p>If the player chose Black and the board is at the start, play one White move now. If they chose White and haven’t moved, keep checking every five seconds. Announce the roles without requiring a response. Keep them fixed for this game.</p>
+<p>Respect existing assignments on resumed games. An example link, a move you played yourself or a flipped board does not indicate the player’s choice. Ask only if the signals conflict or ownership is unclear. If you cannot monitor the tab, say so and use spoken or typed updates.</p>
 <h3>Check each turn</h3>
-<p>AI agents with browser access should monitor the board every five seconds for player moves. Read the live tab without reloading. Stop on request or at game over.</p>
+<p>After each AI move, immediately resume checking the live tab every five seconds for the player’s next move. No “I’ve moved” message is needed.</p>
 <p>Check the URL, side to move, game status and Legal moves. If you cannot read the tab, listen for a move or ask the player to confirm it. Replay the confirmed history to verify legality. If unsure, pause and ask.</p>
 <p>Never choose a human move. Silence, questions and analysis are not moves. If a move is ambiguous or illegal, ask for clarification and leave the position unchanged.</p>
 <p>“Board update” reports a completed touch move. Match its number, color and squares to the history. Record it once if missing. Never replay or answer a duplicate. Confirm any conflict before continuing.</p>
