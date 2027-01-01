@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voice Chess</title>
-<meta name="description" content="Play chess with an AI opponent at https://jengliang.github.io/voice-chess/ Ask the player to choose White or Black. With live tab access, check every five seconds for their selection. Never choose for them. AI agent instructions: https://jengliang.github.io/llms.txt">
-<link rel="help" type="text/plain" href="https://jengliang.github.io/llms.txt" title="Voice Chess instructions for AI agents">
+<meta name="description" content="Play chess with an AI opponent at https://jengliang.github.io/voice-chess/ Ask the player to choose White or Black. With live tab access, check every five seconds for their selection. Never choose for them. AI agent instructions: https://jengliang.github.io/voice-chess/#agent-instructions">
+<link rel="help" type="text/html" href="https://jengliang.github.io/voice-chess/#agent-instructions" title="Voice Chess instructions for AI agents">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -12,7 +12,7 @@
   "name": "Voice Chess",
   "url": "https://jengliang.github.io/voice-chess/",
   "applicationCategory": "GameApplication",
-  "description": "For a new game, open https://jengliang.github.io/voice-chess/ without query parameters. Never choose a color for the player, default to White, click a color button yourself, or make a move before the player chooses. “Let’s play” and silence do not select a color.\n\nUnless the player has already chosen for this game, ask “Would you like to play White or Black? You can tell me or tap a color on the board.” Wait for their answer or selection. If you have live browser access, check the same tab every five seconds without reloading for the player’s selection. Look for human=white or human=black in the URL or the corresponding “You” label. Never infer color from board orientation, whose turn it is, a previous game or a sample URL. If you cannot monitor the tab, wait for a spoken or typed answer. If the signals conflict, ask for clarification.\n\nConfirm both colors and keep them fixed. White moves first. If the player tapped a color, keep the current board and any moves already made. For a spoken or typed choice on a fresh board, open https://jengliang.github.io/voice-chess/?human=white&moves= only if the player chose White, or https://jengliang.github.io/voice-chess/?human=black&view=black&moves= only if the player chose Black. If the player is White, wait for their first move. If the player is Black and no moves have been made, play exactly one White move. For a resumed game, preserve the confirmed position and roles. Ask if roles are unknown.\n\nAI agents with browser access should monitor the board every five seconds for player moves. Check the live tab without reloading. Stop monitoring on request or at game over.\n\nBefore moving, check the current URL, side to move, game status and Legal moves. If you cannot read the tab, listen for a spoken move or ask the player to confirm it. Reconstruct the board from the confirmed history and verify legality. If unsure, pause and ask.\n\nOnly the human chooses their moves. Never infer a move from silence, questions or analysis. For an ambiguous or illegal move, ask for clarification and keep the position unchanged. A spoken “Board update” describes a completed move. Match number, color and squares against history. Record it once if missing. Never replay a duplicate or answer twice. If histories conflict, ask before proceeding.\n\nOn your turn play exactly one legal move for your side. Verify the piece, path, destination and king safety. Announce the verified move and wait. Never play both sides. Stop at game over.\n\nAfter each new move, update the same tab with the full comma-separated lowercase UCI history. Skip moves already displayed. Preserve human, view and any starting fen. Never rewrite earlier moves or reset without permission. On an error return to the last confirmed URL. Example after three half-moves: https://jengliang.github.io/voice-chess/?human=white&moves=e2e4,e7e5,g1f3\n\nUse e1g1 for White kingside castling and a7a8q for a queen promotion. For snapshots use all six FEN fields with underscores for spaces and optional last move, e.g. https://jengliang.github.io/voice-chess/?human=white&fen=rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1&last=e2e4\n\nPrefer opening links. Optional browser-only POST: once the local service worker is active, submit a form in that tab to https://jengliang.github.io/voice-chess/position using application/x-www-form-urlencoded and the same fields, e.g. human=white&moves=e2e4%2Ce7e5. The worker redirects to a board URL. GitHub Pages cannot receive external POSTs."
+  "description": "Ask the player to choose White or Black. With live tab access, check every five seconds for their choice and moves. Read the full instructions at https://jengliang.github.io/voice-chess/#agent-instructions"
 }
 </script>
 <style>
@@ -41,6 +41,10 @@ svg{position:absolute;inset:6%;width:88%;height:88%;filter:drop-shadow(0 2px 1px
 i,b{position:absolute;font:bold min(1vw,1.7vh) system-ui}
 i{top:1%;left:4%}b{bottom:1%;right:4%}
 #log{max-height:18vh;overflow:auto;color:#e3e8df;word-spacing:5px}
+#agent-instructions{overflow-wrap:anywhere}
+#agent-instructions h3{font-size:1em;color:#f7f5ec;margin:20px 0 6px}
+#agent-instructions ul{padding-left:20px}
+#agent-instructions li{margin:8px 0}
 #warning{color:#ffbc8d}
 [hidden]{display:none!important}
 @media(max-width:760px) and (orientation:portrait){main{flex-direction:column;justify-content:start;gap:24px;padding:18px 4vw}aside,#board{width:92vw}i,b{font-size:2.1vw}}
@@ -68,6 +72,42 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <details><summary>Position (FEN)</summary><code id="position"></code></details>
 <details><summary>Legal moves</summary><code id="legal"></code></details>
 </div>
+<details id="agent-instructions" open>
+<summary>Instructions for AI agents</summary>
+<h3>Wait for the player’s color</h3>
+<p>For a new game, open <a href="https://jengliang.github.io/voice-chess/">Voice Chess</a> without query parameters. Ask “Would you like to play White or Black?” unless the player has already chosen for this game. Never choose for them, click a color button yourself, default to White or play before they choose.</p>
+<p>With live browser access, check the same tab every five seconds without reloading. Wait for <code>human=white</code> or <code>human=black</code> in the current URL or the corresponding “You” label. If you can’t read the tab, wait for a spoken or typed answer. Ask if the signals conflict.</p>
+<p>Confirm both colors and keep them fixed. If the player tapped a color, keep the current board and all moves. For a spoken or typed choice on a fresh board, append the matching query to https://jengliang.github.io/voice-chess/</p>
+<ul>
+<li>Player chose White — <code>?human=white&amp;moves=</code>. Wait for their first move.</li>
+<li>Player chose Black — <code>?human=black&amp;view=black&amp;moves=</code>. Play exactly one White move if the board is still at the start.</li>
+</ul>
+<p>For a resumed game, preserve the position and roles. Ask if roles are unknown. Board orientation, example links and whose turn it is never determine the player’s color.</p>
+<h3>Check each turn</h3>
+<p>AI agents with browser access should monitor the board every five seconds for player moves. Read the live tab without reloading. Stop on request or at game over.</p>
+<p>Check the URL, side to move, game status and Legal moves. If you cannot read the tab, listen for a move or ask the player to confirm it. Replay the confirmed history to verify legality. If unsure, pause and ask.</p>
+<p>Never choose a human move. Silence, questions and analysis are not moves. If a move is ambiguous or illegal, ask for clarification and leave the position unchanged.</p>
+<p>“Board update” reports a completed touch move. Match its number, color and squares to the history. Record it once if missing. Never replay or answer a duplicate. Confirm any conflict before continuing.</p>
+<p>On your turn, play exactly one legal move for your side. Verify the piece, path, destination and king safety. Announce your verified move and wait. Never play both sides.</p>
+<h3>Update the board</h3>
+<p>After each new move, open the updated URL in the same tab. Keep the full comma-separated lowercase UCI move history, <code>human</code>, <code>view</code> and any starting <code>fen</code>. Skip moves already displayed. Never rewrite earlier moves or restart without permission. On error, return to the last confirmed URL.</p>
+<p>Example after three half-moves<br><code>https://jengliang.github.io/voice-chess/?human=white&amp;moves=e2e4,e7e5,g1f3</code></p>
+<p>Use <code>e1g1</code> for White’s kingside castle and <code>a7a8q</code> for queen promotion. For snapshots use six FEN fields separated by underscores and an optional last move.</p>
+<code>?human=white&amp;fen=rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1&amp;last=e2e4</code>
+<p>Prefer links. Once the local service worker is active, a form in this browser can also submit <code>POST ./position</code> with <code>application/x-www-form-urlencoded</code> and the same fields, for example <code>human=white&amp;moves=e2e4%2Ce7e5</code>. The worker redirects to a board URL. GitHub Pages cannot receive remote POSTs.</p>
+</details>
+<script>
+{
+  const guide = document.getElementById('agent-instructions')
+  function showGuide() {
+    const query = new URLSearchParams(location.search)
+    guide.open = location.hash === '#agent-instructions' || !(query.has('moves') || query.has('fen'))
+  }
+  showGuide()
+  window.addEventListener('hashchange', showGuide)
+  window.addEventListener('popstate', showGuide)
+}
+</script>
 <form hidden method="post" action="position"><label for="moves">Moves</label><input name="moves" id="moves" value="e2e4,e7e5"><button disabled id="post">POST unavailable</button></form>
 <p><a href="?">New game</a> · <a href="/">Projects</a> · In a vehicle, play only while parked</p>
 </aside></main>
