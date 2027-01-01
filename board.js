@@ -56,6 +56,24 @@ function showVoice(){
 $('repeat').onclick=announce
 // Keep the animation independent of speech synthesis and autoplay permissions.
 let previousMate, frame, effects, waiting
+const prefersStill=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+let autoMotion=!prefersStill
+try{autoMotion=localStorage.getItem('voice-chess-motion')==='on' || !prefersStill}catch{}
+if(prefersStill && $('replayMate')){
+  const option=document.createElement('button')
+  function label(){
+    option.textContent=autoMotion?'Auto animation on':'Auto animation off'
+    option.setAttribute('aria-pressed',String(autoMotion))
+  }
+  label()
+  option.onclick=()=>{
+    autoMotion=!autoMotion
+    try{localStorage.setItem('voice-chess-motion',autoMotion?'on':'off')}catch{}
+    label()
+    if(autoMotion && previousMate)playMate()
+  }
+  $('sound').parentNode.append(option)
+}
 function effectNote(text){
   if($('effectNote'))$('effectNote').textContent=text
 }
@@ -110,7 +128,7 @@ function playMate(manual=false){
     document.addEventListener('visibilitychange',waiting)
     return
   }
-  const reduced=!manual && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const reduced=!manual && !autoMotion
   if(!reduced){
     king.style.transform='rotate(0deg)'
     const frames=[
@@ -138,7 +156,7 @@ function playMate(manual=false){
   if(manual || voice){
     try{kingSound(manual)}catch{effectNote('Sound unavailable. Try Replay checkmate with sound.')}
   }else effectNote('Automatic sound is off. Tap Replay to hear the effect.')
-  if(reduced && voice)effectNote('Reduced motion is on. Tap Replay to see the flip and shake.')
+  if(reduced && voice)effectNote('Reduced motion is on. Tap Replay for this game or enable Auto animation for future games.')
 }
 if($('replayMate'))$('replayMate').onclick=()=>playMate(true)
 let chess, last, selected, ended, human
