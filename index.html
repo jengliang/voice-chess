@@ -32,6 +32,14 @@ code{font-size:.93em;color:#f2d89d;overflow-wrap:anywhere}
 input{width:100%;margin:10px 0;font:16px monospace;cursor:text}
 details{border-top:1px solid #374641;padding-top:14px;font-size:16px}
 #board button{border-radius:0;position:relative;background:#ebead7;padding:0;color:#365350}
+#board button:disabled{cursor:default;opacity:1}
+#status{font-size:clamp(24px,2.6vw,38px)}
+@media(max-width:760px) and (orientation:portrait){
+  main:has(#intro:not([hidden])) aside{display:contents}
+  main:has(#intro:not([hidden])) aside>*{width:92vw}
+  main:has(#intro:not([hidden])) aside>small,#intro:not([hidden]),#warning{order:-1}
+  #warning:empty{display:none}
+}
 #board .dark{background:#689187;color:white}
 #board .recent{background:#e9d680;color:#483d1d}
 #board .dark.recent{background:#c9af56}
@@ -52,7 +60,6 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 #roles .black,#choices .black{background:#172229;color:#f7f5ec;box-shadow:inset 0 0 0 2px #819d94}
 #choices a:hover,#choices a:focus-visible{outline:3px solid #bbebae}
 #choices span{display:block;font-size:.86em;font-weight:500}
-#turn{color:#bbebae;font-weight:700}
 [hidden]{display:none!important}
 @media(max-width:760px) and (orientation:portrait){main{flex-direction:column;justify-content:start;gap:24px;padding:18px 4vw}aside,#board{width:92vw}i,b{font-size:2.1vw}}
 @media(orientation:landscape){aside{max-height:92vh;overflow:auto;scrollbar-width:thin}}
@@ -74,7 +81,7 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <div id="game" hidden>
 <div id="roles" aria-live="polite"></div>
 <h1 id="status" aria-live="polite"></h1>
-<div id="turn"></div>
+<div id="turn" hidden></div>
 <p id="last"></p>
 <div id="log"></div>
 <nav><button id="sound">Voice on</button><button id="repeat" hidden>Repeat</button></nav>
@@ -123,5 +130,5 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <p><a href="?">New game</a> · <a href="/">Projects</a> · In a vehicle, play only while parked</p>
 </aside></main>
 <script src="chess.js"></script>
-<script src="board.js?v=5"></script>
+<script src="board.js?v=6"></script>
 </html>
