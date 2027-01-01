@@ -42,7 +42,10 @@ function announce(){
 }
 $('sound').onclick=()=>{
   voice=!voice
-  if(!voice)window.speechSynthesis?.cancel()
+  if(!voice){
+    window.speechSynthesis?.cancel()
+    stopEffect()
+  }
   try{localStorage.setItem('grok-chess-voice',voice?'on':'off')}catch{}
   showVoice()
 }
@@ -52,6 +55,52 @@ function showVoice(){
   $('repeat').hidden=!last?.before
 }
 $('repeat').onclick=announce
+// A wooden impact followed by progressively quieter rattles.
+let effects, previousMate
+function stopEffect(){
+  if(effects)effects.close().catch(()=>{})
+  effects=null
+}
+function kingSound(){
+  stopEffect()
+  const Audio=window.AudioContext || window.webkitAudioContext
+  if(!Audio)return
+  const ctx=effects=new Audio()
+  // A position opened by URL may require a tap before audio is allowed.
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+  const buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+  const samples=buffer.getChannelData(0)
+  for(const [delay,volume] of [[.40,1],[.52,.58],[.63,.4],[.73,.27],[.82,.15]]){
+    for(let i=0;i<ctx.sampleRate*.16;i++){
+      const t=i/ctx.sampleRate
+      const knock=.36*Math.sin(1470*t)+.2*Math.sin(2680*t)+.11*Math.sin(4950*t)
+      const click=.27*(2*Math.random()-1)*Math.exp(-260*t)
+      samples[Math.floor(delay*ctx.sampleRate)+i]+=volume*(knock*Math.exp(-36*t)+click)
+    }
+  }
+  const source=ctx.createBufferSource()
+  source.buffer=buffer
+  source.connect(ctx.destination)
+  source.onended=()=>{if(effects===ctx)stopEffect()}
+  source.start()
+  setTimeout(()=>{if(effects===ctx)stopEffect()},1800)
+}
+function playMate(){
+  const king=$('board').querySelector('.mated svg')
+  if(!king)return
+  if(king.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    king.getAnimations().forEach(a=>a.cancel())
+    king.animate([
+      [0,0,0,0],[.10,0,0,-12],[.26,0,-9,86],[.40,0,0,192],
+      [.46,-8,0,167],[.52,8,0,191],[.575,-6,0,171],[.63,6,0,187],
+      [.68,-4,0,174],[.73,4,0,185],[.78,-2,0,177],[.82,2,0,182],[1,0,0,180]
+    ].map(([offset,x,y,angle])=>({offset,transform:'translate('+x+'%,'+y+'%) rotate('+angle+'deg)'})),1000)
+  }
+  if(voice){
+    try{kingSound()}catch{stopEffect()}
+  }
+}
+if($('replayMate'))$('replayMate').onclick=playMate
 let chess, last, selected, ended, human
 const uci = /^[a-h][1-8][a-h][1-8][qrbn]?$/
 function init() {
@@ -119,6 +168,11 @@ function init() {
     (m.color==='w'?m.before.split(' ')[5]+'. ':'')+m.san).join(' ')
   $('undo').hidden = !moves
   draw()
+  const mate=chess.isCheckmate()?chess.fen():null
+  if($('replayMate'))$('replayMate').hidden=!mate
+  if(mate && mate!==previousMate)playMate()
+  if(!mate)stopEffect()
+  previousMate=mate
 }
 function draw(){
   const black = params.get('view')==='black'
@@ -136,6 +190,11 @@ function draw(){
     cell.classList.toggle('hint',legal.some(m=>m.to===square))
     cell.setAttribute('aria-label',square+(p?' '+(p.color==='w'?'white ':'black ')+({p:'pawn',q:'queen',r:'rook',n:'knight',k:'king',b:'bishop'})[p.type]:''))
     cell.innerHTML=(p?piece(p):'')+(i%8?'':'<i>'+square[1]+'</i>')+(i<56?'':'<b>'+square[0]+'</b>')
+    if(ended && p?.type==='k' && p.color===chess.turn() && chess.isCheckmate()){
+      cell.classList.add('mated')
+      cell.querySelector('svg').style.transform='rotate(180deg)'
+      cell.setAttribute('aria-label',square+' '+color(p.color)+' king, checkmated')
+    }
     cell.onclick=()=>{
       if(!human || ended)return
       const move=legal.find(m=>m.to===square)
