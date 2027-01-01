@@ -46,6 +46,13 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 #agent-instructions ul{padding-left:20px}
 #agent-instructions li{margin:8px 0}
 #warning{color:#ffbc8d}
+#roles,#choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+#roles span,#choices a{padding:12px 6px;text-align:center;border-radius:10px;font-weight:700;line-height:1.35}
+#roles .white,#choices .white{background:#f7f5ec;color:#172229}
+#roles .black,#choices .black{background:#172229;color:#f7f5ec;box-shadow:inset 0 0 0 2px #819d94}
+#choices a:hover,#choices a:focus-visible{outline:3px solid #bbebae}
+#choices span{display:block;font-size:.86em;font-weight:500}
+#turn{color:#bbebae;font-weight:700}
 [hidden]{display:none!important}
 @media(max-width:760px) and (orientation:portrait){main{flex-direction:column;justify-content:start;gap:24px;padding:18px 4vw}aside,#board{width:92vw}i,b{font-size:2.1vw}}
 @media(orientation:landscape){aside{max-height:92vh;overflow:auto;scrollbar-width:thin}}
@@ -56,14 +63,18 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <small>Voice Chess &nbsp; / &nbsp; <span id="number">New game</span></small>
 <p id="warning" role="alert"></p>
 <div id="intro">
-<h1>Play by voice</h1>
-<p>Choose your color. Tell your AI opponent your move or tap two squares on the board.</p>
-<nav><a class="btn primary" href="?human=white&amp;moves=">Play White</a><a class="btn" href="?human=black&amp;view=black&amp;moves=">Play Black</a></nav>
+<h1>Choose your color</h1>
+<p id="choiceHint" role="status">White moves first. Choose your side before moving a piece.</p>
+<nav id="choices" aria-label="Choose your color">
+<a id="playWhite" class="btn white" href="?human=white&amp;moves=">Play White<span>AI plays Black</span></a>
+<a id="playBlack" class="btn black" href="?human=black&amp;view=black&amp;moves=">Play Black<span>AI plays White</span></a>
+</nav>
 <p>Your agent listens through its own microphone. The board reads touch moves aloud when supported. If your agent misses one, tap Repeat or say the move yourself.</p>
 </div>
 <div id="game" hidden>
+<div id="roles" aria-live="polite"></div>
 <h1 id="status" aria-live="polite"></h1>
-<strong id="roles"></strong>
+<div id="turn"></div>
 <p id="last"></p>
 <div id="log"></div>
 <nav><button id="sound">Voice on</button><button id="repeat" hidden>Repeat</button></nav>
@@ -82,7 +93,7 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <li>Player chose White — <code>?human=white&amp;moves=</code>. Wait for their first move.</li>
 <li>Player chose Black — <code>?human=black&amp;view=black&amp;moves=</code>. Play exactly one White move if the board is still at the start.</li>
 </ul>
-<p>For a resumed game, preserve the position and roles. Ask if roles are unknown. Board orientation, example links and whose turn it is never determine the player’s color.</p>
+<p>“You” means the human player. “AI” means the agent. Read both labels and keep <code>human=white</code> or <code>human=black</code> in every update. If a link lacks a color, keep the existing position. Use the player’s confirmed choice for this game or wait for them to choose. Never infer roles from the first move, board orientation or whose turn it is.</p>
 <h3>Check each turn</h3>
 <p>AI agents with browser access should monitor the board every five seconds for player moves. Read the live tab without reloading. Stop on request or at game over.</p>
 <p>Check the URL, side to move, game status and Legal moves. If you cannot read the tab, listen for a move or ask the player to confirm it. Replay the confirmed history to verify legality. If unsure, pause and ask.</p>
@@ -112,5 +123,5 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <p><a href="?">New game</a> · <a href="/">Projects</a> · In a vehicle, play only while parked</p>
 </aside></main>
 <script src="chess.js"></script>
-<script src="board.js?v=4"></script>
+<script src="board.js?v=5"></script>
 </html>
