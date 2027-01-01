@@ -4,7 +4,7 @@
 
 Play with an AI agent that can open URLs and hear spoken moves through a microphone. Try saying
 
-> Open https://jengliang.github.io/voice-chess/ and ask which color I want. Wait for my answer or check the live tab every five seconds for my selection. Never choose for me. Keep our colors fixed and play only your own legal moves.
+> Open https://jengliang.github.io/voice-chess/ and start checking the live tab immediately, then every five seconds. Ask which color I want while you keep checking. My color selection or my first White move is my answer. If I’ve played White’s opening move, keep it and play one legal Black reply without asking again.
 
 Use Play White or Play Black to keep roles visible. Preserve `human=white` or `human=black` in every link. Board orientation is independent of color. The Legal moves section lists valid UCI moves for the current side. When a player taps a legal move, the browser reads it aloud if speech synthesis is available. Repeat replays the latest move, even with automatic voice off. Loading links, flipping and undoing do not trigger announcements. Your agent may miss audio or lack access to the current page. Confirm the move verbally if needed.
 
