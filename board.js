@@ -227,6 +227,7 @@ function init() {
   $('undo').hidden = !moves
   draw()
   const mate=chess.isCheckmate()?chess.fen():null
+  if($('gameEnd'))$('gameEnd').hidden=!ended
   if($('replayMate'))$('replayMate').hidden=!mate
   if(mate && mate!==previousMate)playMate()
   if(!mate){stopEffect();effectNote('')}
