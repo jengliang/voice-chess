@@ -85,7 +85,10 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <div id="roles" aria-live="polite"></div>
 <h1 id="status" aria-live="polite"></h1>
 <div id="turn" hidden></div>
-<button id="replayMate" class="primary" hidden>Replay checkmate with sound</button>
+<nav id="gameEnd" aria-label="Game over" hidden>
+<a class="btn primary" href="./">New game</a>
+<button id="replayMate" hidden>Replay checkmate with sound</button>
+</nav>
 <div id="effectNote" role="status"></div>
 <p id="last"></p>
 <div id="log"></div>
@@ -138,5 +141,5 @@ i{top:1%;left:4%}b{bottom:1%;right:4%}
 <p><a href="?">New game</a> · <a href="/">Projects</a> · In a vehicle, play only while parked</p>
 </aside></main>
 <script src="chess.js"></script>
-<script src="board.js?v=9"></script>
+<script src="board.js?v=10"></script>
 </html>
